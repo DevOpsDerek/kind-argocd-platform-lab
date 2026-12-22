@@ -40,7 +40,7 @@ check_min_version() {
 
 kind_cli_version() {
   local output
-  output="$(kind version --short)"
+  output="$(kind version)"
 
   local parsed
   parsed="$(printf "%s" "${output}" | sed -nE 's/.*kind v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')"
