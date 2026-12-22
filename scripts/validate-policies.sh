@@ -42,6 +42,13 @@ expect_policy_rejection() {
 expect_policy_rejection \
   "gitops/platform/examples/kyverno-deny-privileged-pod.yaml" \
   "Privileged containers are not allowed in tenant namespaces"
-expect_policy_rejection \
-  "gitops/platform/examples/kyverno-deny-missing-resources-pod.yaml" \
-  "Pods in tenant namespaces must declare cpu/memory requests and limits"
+
+# The namespace fills in limits before Kyverno looks, so this pod is accepted but
+# still cannot use more than its share.
+limits="$(kubectl --context "${KUBE_CONTEXT}" apply --dry-run=server -o jsonpath='{.spec.containers[0].resources.limits}' \
+  -f "${ROOT_DIR}/gitops/platform/examples/default-resources-pod.yaml")"
+if [[ "${limits}" != *cpu* || "${limits}" != *memory* ]]; then
+  echo "error: a pod with no limits was accepted without any being filled in: '${limits}'" >&2
+  exit 1
+fi
+echo "a pod with no limits was given: ${limits}"
