@@ -1,0 +1,52 @@
+# Runs the golden path service from its own repository, the way a team would.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: golden-path-demo
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  labels:
+    platform/golden-path: enforced
+---
+# The admission policy, before anything it should check.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: golden-path-policy
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/DevOpsDerek/agentic-platform-golden-paths.git
+    targetRevision: main
+    path: policies/kyverno
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+---
+# The restricted project and the service itself.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: golden-path
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/DevOpsDerek/agentic-platform-golden-paths.git
+    targetRevision: main
+    path: gitops/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

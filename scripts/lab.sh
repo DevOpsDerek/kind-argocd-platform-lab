@@ -4,14 +4,15 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
 KIND_CLUSTER_NAME="${KIND_CLUSTER_NAME:-argocd-lab}"
-KIND_NODE_IMAGE="${KIND_NODE_IMAGE:-kindest/node:v1.31.0}"
-ARGOCD_CHART_VERSION="${ARGOCD_CHART_VERSION:-7.7.11}"
+# Leave empty to use the Kubernetes version your kind release was built for.
+KIND_NODE_IMAGE="${KIND_NODE_IMAGE:-}"
+ARGOCD_CHART_VERSION="${ARGOCD_CHART_VERSION:-10.20.13}"
 ARGOCD_CHART_REF="${ARGOCD_CHART_REF:-oci://ghcr.io/argoproj/argo-helm/argo-cd}"
-BOOTSTRAP_REPO_URL="${BOOTSTRAP_REPO_URL:-}"
+BOOTSTRAP_REPO_URL="${BOOTSTRAP_REPO_URL:-https://github.com/DevOpsDerek/kind-argocd-platform-lab.git}"
 BOOTSTRAP_REPO_REVISION="${BOOTSTRAP_REPO_REVISION:-main}"
-BOOTSTRAP_REPO_PATH="${BOOTSTRAP_REPO_PATH:-}"
+BOOTSTRAP_REPO_PATH="${BOOTSTRAP_REPO_PATH:-gitops/root}"
 KUBE_CONTEXT="kind-${KIND_CLUSTER_NAME}"
-MIN_KIND_VERSION="${MIN_KIND_VERSION:-0.23.0}"
+MIN_KIND_VERSION="${MIN_KIND_VERSION:-0.24.0}"
 MIN_KUBECTL_VERSION="${MIN_KUBECTL_VERSION:-1.30.0}"
 MIN_HELM_VERSION="${MIN_HELM_VERSION:-3.14.0}"
 
@@ -98,10 +99,14 @@ create_cluster() {
     return
   fi
 
+  local image=()
+  if [[ -n "${KIND_NODE_IMAGE}" ]]; then
+    image=(--image "${KIND_NODE_IMAGE}")
+  fi
   kind create cluster \
     --name "${KIND_CLUSTER_NAME}" \
     --config "${ROOT_DIR}/kind/kind-config.yaml" \
-    --image "${KIND_NODE_IMAGE}"
+    "${image[@]}"
 }
 
 install_argocd() {
@@ -176,6 +181,15 @@ spec:
 EOF2
 }
 
+all_apps_healthy() {
+  local states
+  states="$(kubectl --context "${KUBE_CONTEXT}" -n argocd get applications \
+    -o jsonpath='{range .items[*]}{.status.sync.status}/{.status.health.status}{"\n"}{end}')"
+  # The service itself is created last, by another app, so wait for it to exist.
+  kubectl --context "${KUBE_CONTEXT}" -n argocd get application secure-service >/dev/null 2>&1 &&
+    ! grep -qvx 'Synced/Healthy' <<<"${states}"
+}
+
 verify_lab() {
   if ! cluster_exists; then
     echo "error: kind cluster '${KIND_CLUSTER_NAME}' does not exist" >&2
@@ -207,8 +221,9 @@ verify_lab() {
       managed_resource_ready="false"
     fi
 
-    if [[ "${sync_status}" == "Synced" && "${health_status}" == "Healthy" && "${managed_resource_ready}" == "true" ]]; then
-      echo "root-app is Synced and Healthy; managed platform resource is present"
+    # The root app reports healthy only when every app it created does.
+    if [[ "${sync_status}" == "Synced" && "${health_status}" == "Healthy" && "${managed_resource_ready}" == "true" ]] && all_apps_healthy; then
+      kubectl --context "${KUBE_CONTEXT}" -n argocd get applications
       echo "verification complete"
       return
     fi
