@@ -50,6 +50,7 @@ jobs:
         run: |
           kubectl get applications -A || true
           kubectl get pods -A || true
+          kubectl -n argocd get applications -o json | jq -r '.items[] | .metadata.name, (.status.conditions // [] | .[].message), (.status.operationState.message // empty), (.status.operationState.syncResult.resources // [] | .[] | select(.status != "Synced") | "  \(.kind)/\(.name): \(.message)"), (.status.resources // [] | .[] | select(.status != "Synced") | "  not synced: \(.kind)/\(.name)")' || true
       - name: Tear down
         if: always()
         run: ./scripts/lab.sh teardown

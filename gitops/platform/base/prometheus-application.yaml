@@ -61,3 +61,5 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      # The chart's CRDs are too large for client-side apply.
+      - ServerSideApply=true

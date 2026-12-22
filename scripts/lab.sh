@@ -166,6 +166,13 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+    # Policies can only sync once Kyverno has installed its CRDs.
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 1m
 EOF2
 }
 
@@ -187,7 +194,7 @@ verify_lab() {
     fi
   fi
 
-  local attempts=60
+  local attempts=120
   local sync_status=""
   local health_status=""
   local managed_resource_ready="false"
