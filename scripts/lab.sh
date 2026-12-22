@@ -40,7 +40,7 @@ check_min_version() {
 
 kind_cli_version() {
   local output
-  output="$(kind version --short)"
+  output="$(kind version)"
 
   local parsed
   parsed="$(printf "%s" "${output}" | sed -nE 's/.*kind v?([0-9]+\.[0-9]+\.[0-9]+).*/\1/p')"
@@ -61,7 +61,7 @@ check_prerequisites() {
   require_cmd helm
 
   check_min_version "kind" "$(kind_cli_version)" "${MIN_KIND_VERSION}"
-  check_min_version "kubectl" "$(kubectl version --client -o jsonpath='{.clientVersion.gitVersion}' | sed 's/^v//')" "${MIN_KUBECTL_VERSION}"
+  check_min_version "kubectl" "$(kubectl version --client -o json | sed -nE 's/.*"gitVersion": *"v?([^"]+)".*/\1/p' | head -n1)" "${MIN_KUBECTL_VERSION}"
   check_min_version "helm" "$(helm version --template '{{.Version}}' | sed 's/^v//')" "${MIN_HELM_VERSION}"
 }
 
@@ -89,7 +89,7 @@ yaml_escape_single_quoted() {
 }
 
 cluster_exists() {
-  kind get clusters 2>/dev/null | grep -Fxq "${KIND_CLUSTER_NAME}"
+  grep -Fxq "${KIND_CLUSTER_NAME}" < <(kind get clusters 2>/dev/null)
 }
 
 create_cluster() {
@@ -166,6 +166,13 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+    # Policies can only sync once Kyverno has installed its CRDs.
+    retry:
+      limit: 10
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 1m
 EOF2
 }
 
@@ -187,7 +194,7 @@ verify_lab() {
     fi
   fi
 
-  local attempts=60
+  local attempts=120
   local sync_status=""
   local health_status=""
   local managed_resource_ready="false"

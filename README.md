@@ -1,5 +1,7 @@
 # kind + ArgoCD Platform Lab
 
+[![Lab](https://github.com/DevOpsDerek/kind-argocd-platform-lab/actions/workflows/lab.yml/badge.svg)](https://github.com/DevOpsDerek/kind-argocd-platform-lab/actions/workflows/lab.yml)
+
 This repository bootstraps a reproducible local GitOps lab on [kind](https://kind.sigs.k8s.io/) using Helm-installed ArgoCD.
 
 ## What this provides
