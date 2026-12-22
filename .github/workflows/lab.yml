@@ -1,0 +1,55 @@
+name: Lab
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shellcheck:
+    name: ShellCheck
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
+      - name: Lint scripts
+        run: shellcheck scripts/*.sh
+
+  end-to-end:
+    name: Build the lab from scratch
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      KIND_VERSION: v0.33.0
+      BOOTSTRAP_REPO_URL: ${{ github.event.pull_request.head.repo.clone_url || format('https://github.com/{0}.git', github.repository) }}
+      BOOTSTRAP_REPO_REVISION: ${{ github.head_ref || github.ref_name }}
+      BOOTSTRAP_REPO_PATH: gitops/root
+    steps:
+      - name: Checkout
+        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
+      - name: Install kind
+        run: |
+          curl -fsSLo "$RUNNER_TEMP/kind" "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
+          sudo install "$RUNNER_TEMP/kind" /usr/local/bin/kind
+      - name: Create and verify the lab
+        run: ./scripts/lab.sh create
+      - name: Create again, to prove it is repeatable
+        run: ./scripts/lab.sh create
+      - name: Show state on failure
+        if: failure()
+        run: |
+          kubectl get applications -A || true
+          kubectl get pods -A || true
+      - name: Tear down
+        if: always()
+        run: ./scripts/lab.sh teardown

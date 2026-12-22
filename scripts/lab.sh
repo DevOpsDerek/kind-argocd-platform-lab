@@ -89,7 +89,7 @@ yaml_escape_single_quoted() {
 }
 
 cluster_exists() {
-  kind get clusters 2>/dev/null | grep -Fxq "${KIND_CLUSTER_NAME}"
+  grep -Fxq "${KIND_CLUSTER_NAME}" < <(kind get clusters 2>/dev/null)
 }
 
 create_cluster() {
