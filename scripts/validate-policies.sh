@@ -12,7 +12,7 @@ kubectl --context "${KUBE_CONTEXT}" -n argocd \
 kubectl --context "${KUBE_CONTEXT}" -n kyverno \
   rollout status deployment/kyverno-admission-controller --timeout=180s
 kubectl --context "${KUBE_CONTEXT}" \
-  wait --for=jsonpath='{.status.ready}'=true \
+  wait --for=condition=Ready \
   clusterpolicies.kyverno.io/require-non-root-and-no-privileged \
   clusterpolicies.kyverno.io/require-resources-in-tenant-namespaces \
   --timeout=180s
