@@ -10,13 +10,10 @@ spec:
   source:
     repoURL: https://kyverno.github.io/kyverno/
     chart: kyverno
-    targetRevision: 3.3.7
+    targetRevision: 3.9.1
     helm:
       values: |
-        # These hooks use a bitnami/kubectl image that can no longer be pulled.
-        # A throwaway lab cluster does not need upgrade or uninstall clean-up.
-        policyReportsCleanup:
-          enabled: false
+        # Only needed when uninstalling, and this cluster is thrown away.
         webhooksCleanup:
           enabled: false
   destination:

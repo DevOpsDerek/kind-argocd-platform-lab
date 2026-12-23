@@ -21,22 +21,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Lint scripts
         run: shellcheck scripts/*.sh
 
   end-to-end:
     name: Build the lab from scratch
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       KIND_VERSION: v0.33.0
       BOOTSTRAP_REPO_URL: ${{ github.event.pull_request.head.repo.clone_url || format('https://github.com/{0}.git', github.repository) }}
       BOOTSTRAP_REPO_REVISION: ${{ github.head_ref || github.ref_name }}
-      BOOTSTRAP_REPO_PATH: gitops/root
     steps:
       - name: Checkout
-        uses: actions/checkout@692973e3d937129bcbf40652eb9f2f61becf3332
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install kind
         run: |
           curl -fsSLo "$RUNNER_TEMP/kind" "https://github.com/kubernetes-sigs/kind/releases/download/${KIND_VERSION}/kind-linux-amd64"
@@ -45,10 +44,22 @@ jobs:
         run: ./scripts/lab.sh create
       - name: Create again, to prove it is repeatable
         run: ./scripts/lab.sh create
+      - name: Prove unsafe pods are refused
+        run: ./scripts/validate-policies.sh
+
+      - name: Rehearse an outage
+        run: ./scripts/game-day.sh
+        env:
+          GAME_DAY_REPORT: /tmp/game-day.md
+
+      - name: Publish the timings
+        run: cat /tmp/game-day.md >> "$GITHUB_STEP_SUMMARY"
+
       - name: Show state on failure
         if: failure()
         run: |
           kubectl get applications -A || true
+          kubectl -n golden-path-demo get deployment,hpa,pods,events || true
           kubectl get pods -A || true
           kubectl -n argocd get applications -o json | jq -r '.items[] | .metadata.name, (.status.conditions // [] | .[].message), (.status.operationState.message // empty), (.status.operationState.syncResult.resources // [] | .[] | select(.status != "Synced") | "  \(.kind)/\(.name): \(.message)"), (.status.resources // [] | .[] | select(.status != "Synced") | "  not synced: \(.kind)/\(.name)")' || true
       - name: Tear down

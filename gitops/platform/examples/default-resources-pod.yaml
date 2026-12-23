@@ -1,7 +1,7 @@
 apiVersion: v1
 kind: Pod
 metadata:
-  name: deny-missing-resources-demo
+  name: default-resources-demo
   namespace: tenant-b
 spec:
   securityContext:

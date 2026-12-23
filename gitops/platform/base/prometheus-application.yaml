@@ -10,7 +10,7 @@ spec:
   source:
     repoURL: https://prometheus-community.github.io/helm-charts
     chart: kube-prometheus-stack
-    targetRevision: 69.8.2
+    targetRevision: 96.9.3
     helm:
       values: |
         defaultRules:
@@ -33,6 +33,9 @@ spec:
               labelValue: "1"
         prometheus:
           prometheusSpec:
+            # Pick up monitors and alerts from every namespace, not only this chart's.
+            serviceMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
             retention: 24h
             resources:
               requests:
