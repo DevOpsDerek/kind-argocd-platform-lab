@@ -19,7 +19,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/DevOpsDerek/agentic-platform-golden-paths.git
+    repoURL: https://github.com/DevOpsDerek/platform-golden-paths.git
     targetRevision: main
     path: policies/kyverno
   destination:
@@ -40,7 +40,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/DevOpsDerek/agentic-platform-golden-paths.git
+    repoURL: https://github.com/DevOpsDerek/platform-golden-paths.git
     targetRevision: main
     path: gitops/argocd
   destination:
