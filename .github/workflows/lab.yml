@@ -18,14 +18,14 @@ concurrency:
 jobs:
   shell:
     name: Scripts
-    uses: DevOpsDerek/workflows/.github/workflows/lint-shell.yml@4129127596b5214154445017f398f0bae96ff173
+    uses: DevOpsDerek/workflows/.github/workflows/lint-shell.yml@7066eb0d4f430f28f0fe161462e73f8fd36234a7 # v1.1.0
     with:
       working-directory: scripts
 
   # Finds a broken policy in seconds, instead of after the cluster is built.
   kubernetes:
     name: Kubernetes
-    uses: DevOpsDerek/workflows/.github/workflows/kubernetes-checks.yml@4129127596b5214154445017f398f0bae96ff173
+    uses: DevOpsDerek/workflows/.github/workflows/kubernetes-checks.yml@7066eb0d4f430f28f0fe161462e73f8fd36234a7 # v1.1.0
     with:
       policy-tests: tests/kyverno
 
