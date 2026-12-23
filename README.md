@@ -4,7 +4,7 @@
 
 A small Kubernetes platform that runs on your laptop for free. One command creates the cluster, and Argo CD installs everything else from Git: policies, monitoring, and a service that uses the [golden path](https://github.com/DevOpsDerek/platform-golden-paths).
 
-Every change to this repository builds the whole lab from nothing, then breaks it on purpose and times the recovery.
+Every change to this repository tests the policies, builds the whole lab from nothing, then breaks it on purpose and times the recovery.
 
 ## Start it
 
@@ -43,7 +43,8 @@ flowchart LR
 ## Try breaking it
 
 ```bash
-./scripts/validate-policies.sh   # unsafe pods are refused
+kyverno test tests/kyverno       # test the policies without a cluster
+./scripts/validate-policies.sh   # unsafe pods are refused by the real one
 ./scripts/game-day.sh            # rehearse an outage and time the recovery
 ```
 

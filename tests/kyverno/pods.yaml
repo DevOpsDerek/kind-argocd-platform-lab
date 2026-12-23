@@ -1,0 +1,64 @@
+# Pods that each break one rule, so that a failure points at one cause.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-user-setting
+  namespace: tenant-a
+spec:
+  containers:
+    - name: app
+      image: nginx:1.27-alpine
+      resources:
+        requests: { cpu: 100m, memory: 128Mi }
+        limits: { cpu: 200m, memory: 256Mi }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: no-limits
+  namespace: tenant-b
+spec:
+  securityContext:
+    runAsNonRoot: true
+  containers:
+    - name: app
+      image: nginx:1.27-alpine
+---
+# The main container is fine. The one that runs before it is not.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: privileged-init-container
+  namespace: tenant-b
+spec:
+  securityContext:
+    runAsNonRoot: true
+  initContainers:
+    - name: setup
+      image: nginx:1.27-alpine
+      securityContext:
+        privileged: true
+      resources:
+        requests: { cpu: 100m, memory: 128Mi }
+        limits: { cpu: 200m, memory: 256Mi }
+  containers:
+    - name: app
+      image: nginx:1.27-alpine
+      resources:
+        requests: { cpu: 100m, memory: 128Mi }
+        limits: { cpu: 200m, memory: 256Mi }
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: asks-for-root
+  namespace: tenant-b
+spec:
+  securityContext:
+    runAsNonRoot: false
+  containers:
+    - name: app
+      image: nginx:1.27-alpine
+      resources:
+        requests: { cpu: 100m, memory: 128Mi }
+        limits: { cpu: 200m, memory: 256Mi }
