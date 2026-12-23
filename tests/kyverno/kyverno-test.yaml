@@ -1,0 +1,42 @@
+# Tests the team policies in seconds, before the lab spends minutes building a cluster.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: team-namespaces
+policies:
+  - ../../gitops/platform/base/kyverno-policies.yaml
+resources:
+  - pods.yaml
+  - ../../gitops/platform/examples/kyverno-allow-pod.yaml
+  - ../../gitops/platform/examples/kyverno-deny-privileged-pod.yaml
+results:
+  - policy: require-non-root-and-no-privileged
+    rule: disallow-privileged
+    kind: Pod
+    resources: [tenant-a/allow-demo]
+    result: pass
+  - policy: require-non-root-and-no-privileged
+    rule: require-run-as-non-root
+    kind: Pod
+    resources: [tenant-a/allow-demo]
+    result: pass
+  - policy: require-resources-in-tenant-namespaces
+    rule: require-resources
+    kind: Pod
+    resources: [tenant-a/allow-demo]
+    result: pass
+  - policy: require-non-root-and-no-privileged
+    rule: disallow-privileged
+    kind: Pod
+    resources: [tenant-a/deny-privileged-demo, tenant-b/privileged-init-container]
+    result: fail
+  - policy: require-non-root-and-no-privileged
+    rule: require-run-as-non-root
+    kind: Pod
+    resources: [tenant-a/no-user-setting, tenant-b/asks-for-root]
+    result: fail
+  - policy: require-resources-in-tenant-namespaces
+    rule: require-resources
+    kind: Pod
+    resources: [tenant-b/no-limits]
+    result: fail
